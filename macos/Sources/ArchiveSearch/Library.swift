@@ -170,6 +170,8 @@ struct CartBar: View {
     var body: some View {
         let items = library.cart
         let downloadable = items.filter(Downloader.isDownloadable).count
+        HStack(alignment: .center, spacing: 14) {
+        ProjectBox(name: library.activeProject, media: items.map(Medium.init)).equatable().frame(width: 168, height: 104)
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
                 Picker("Projet", selection: Binding(get: { library.activeProject }, set: { library.selectProject($0) })) {
@@ -199,7 +201,11 @@ struct CartBar: View {
                         .disabled(library.projects.count < 2)
                 } label: { Image(systemName: "folder.badge.gearshape") }
                 .menuStyle(.borderlessButton).fixedSize()
-                Divider().frame(height: 18)
+                Spacer()
+                Button("Vider le panier", role: .destructive) { confirmClear = true }
+                    .disabled(items.isEmpty)
+            }
+            HStack(spacing: 8) {
                 Button {
                     downloads.chooseAndStart(items, library: library)
                 } label: { Label("Télécharger…", systemImage: "arrow.down.circle") }
@@ -210,15 +216,13 @@ struct CartBar: View {
                 } label: { Label(copying ? "Liens…" : "Copier les liens", systemImage: "link") }
                     .disabled(items.isEmpty || copying)
                     .help("Un lien par ligne : .torrent d'abord pour archive.org, sinon le fichier, sinon la page")
-                Spacer()
-                Button("Vider le panier", role: .destructive) { confirmClear = true }
-                    .disabled(items.isEmpty)
             }
             Text(downloadable == items.count
                  ? "\(items.count) item\(items.count > 1 ? "s" : "")"
                  : "\(items.count) items, dont \(items.count - downloadable) sans fichier téléchargeable (Gutenberg, Wikimedia, LibriVox ne renvoient qu'une page)")
                 .asFont(.caption).foregroundStyle(.secondary)
             if let copied { Text(copied).asFont(.caption).foregroundStyle(.secondary) }
+        }
         }
         .padding(12)
         .alert(naming == .rename ? "Renommer le projet" : "Nouveau projet",
@@ -285,7 +289,7 @@ struct DownloadStrip: View {
                     Button("Arrêter") { downloads.cancel() }.controlSize(.small)
                 }
                 .asFont(.callout)
-                ProgressView(value: downloads.fraction)
+                PneumaticTube(part: p.bytesTotal > 0 ? Double(p.bytes) / Double(p.bytesTotal) : 0, done: p.done, total: p.total)
             }
             .padding(.horizontal, 12).padding(.vertical, 8)
             .background(.bar)
@@ -348,6 +352,13 @@ struct JournalView: View {
     @EnvironmentObject var library: LibraryModel
     @Local private var entries: [Journal.Listed] = Journal.list()
 
+    /// Tampon dateur : 2026-12-22 → 22 DÉC 2026.
+    private static func stamped(_ iso: String) -> String {
+        let p = iso.prefix(10).split(separator: "-"), months = ["jan", "fév", "mar", "avr", "mai", "juin", "juil", "août", "sep", "oct", "nov", "déc"]
+        guard p.count == 3, let m = Int(p[1]), (1...12).contains(m) else { return String(iso.prefix(10)) }
+        return "\(p[2]) \(months[m - 1]) \(p[0])"
+    }
+
     var body: some View {
         Group {
             if entries.isEmpty {
@@ -367,7 +378,7 @@ struct JournalView: View {
                         }
                         Spacer()
                         VStack(alignment: .trailing, spacing: 4) {
-                            Text(String(e.entry.at.prefix(10))).asFont(.caption).monospacedDigit()
+                            Stamp(text: Self.stamped(e.entry.at), color: e.missing ? .licBad : .secondary, tilt: 3)
                             if e.missing {
                                 Text("disparu").asFont(.caption2).fontWeight(.semibold).foregroundStyle(.red)
                             } else {

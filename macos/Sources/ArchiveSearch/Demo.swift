@@ -11,6 +11,8 @@ import Foundation
 ///   ARCHIVE_DEMO_SIMILAR="1"               après la recherche, sons similaires au résultat sélectionné
 ///   ARCHIVE_DEMO_SELECT="2" | "movies"     sélectionne le n-ième résultat, ou le premier de ce type
 ///   ARCHIVE_DEMO_CART="3"                  met les n premiers résultats au panier
+///   ARCHIVE_DEMO_DOWNLOAD="1"              télécharge le panier dans un sous-dossier daté de DOWNLOAD_DIR
+///   ARCHIVE_DEMO_VOLUME="0"                volume imposé, non enregistré
 ///   ARCHIVE_DEMO_PANE="cart|favorites|journal|history"
 ///   ARCHIVE_DEMO_HUNT="thème"              propose le champ et lance la fouille
 ///   ARCHIVE_DEMO_HUNT_SHEET="thème"        ouvre la feuille avec le champ proposé, sans lancer
@@ -23,7 +25,7 @@ enum Demo {
     static let env = ProcessInfo.processInfo.environment
     static var active: Bool { env.keys.contains { $0.hasPrefix("ARCHIVE_DEMO_") } }
 
-    static func run(model: SearchModel, hunt: HuntModel, library: LibraryModel, openSettings: @escaping () -> Void,
+    static func run(model: SearchModel, hunt: HuntModel, library: LibraryModel, downloads: DownloadModel, openSettings: @escaping () -> Void,
                     setPane: @escaping (Pane) -> Void) async {
         guard active else { return }
         if env["ARCHIVE_DEMO_SETTINGS"] != nil {
@@ -71,6 +73,9 @@ enum Demo {
                     hunt.showReport = true
                 }
             }
+        }
+        if env["ARCHIVE_DEMO_DOWNLOAD"] != nil, env["DOWNLOAD_DIR"] != nil {
+            downloads.start(library.cart, into: Downloader.batchFolder(chosen: Downloader.defaultRoot), library: library)
         }
         if let p = env["ARCHIVE_DEMO_PANE"].flatMap(Pane.init(rawValue:)) {
             try? await Task.sleep(for: .milliseconds(300))

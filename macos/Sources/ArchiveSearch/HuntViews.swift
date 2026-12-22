@@ -156,6 +156,7 @@ struct HuntSheet: View {
 
 /// Progression de la fouille, en bas de la fenêtre.
 struct HuntStrip: View {
+    @Environment(\.archiveStyle) private var style
     @ObservedObject var hunt: HuntModel
 
     var body: some View {
@@ -171,7 +172,7 @@ struct HuntStrip: View {
                     Button("Arrêter") { hunt.cancel() }.controlSize(.small)
                 }
                 .asFont(.callout)
-                ProgressView(value: hunt.fraction)
+                HuntCards(steps: p.steps, found: p.report.map(\.found), accent: style.accent).equatable()
             }
             .padding(.horizontal, 12).padding(.vertical, 8)
             .background(.bar)

@@ -5,7 +5,7 @@ vintage, audio, livres, images. App macOS native, avec l'IA locale d'Apple
 pour fouiller un thème : rien ne sort du Mac à part les requêtes aux fonds
 eux-mêmes.
 
-![Recherche de films « civil defense » sur archive.org, le film sélectionné se lit dans le panneau de droite](docs/captures/recherche.png)
+![Recherche de films « civil defense » sur archive.org : chaque résultat est une image de pellicule, le film passe sur la machine à bobines à droite](docs/captures/recherche.png)
 
 ## Installer
 
@@ -62,13 +62,16 @@ ne remplace pas l'original : le lot suivant va chercher le WAV.
 
 ## Chercher
 
-![Sons Freesound pour « foghorn », licences CC BY, lecteur audio à droite](docs/captures/sons.png)
+![L'accueil : un meuble à six tiroirs, un par source, voyants verts sur ceux qui seront fouillés](docs/captures/accueil.png)
+
+L'accueil est le **meuble des archives** : un tiroir par source. Un clic n'ouvre
+que celui-là, un second les remet tous.
 
 **Toutes les sources** (le choix par défaut) interroge archive.org,
 Freesound, Wikimedia, LibriVox et Gutenberg en parallèle. Les résultats
 s'affichent dès la première réponse, intercalés source par source pour
-qu'aucune n'occupe tout l'écran. Une pastille par source dit ce qu'elle a
-rendu ; un clic n'affiche que celle-là. Gutenberg, qui met 15 à 30 s, complète
+qu'aucune n'occupe tout l'écran. Un tiroir par source dit combien de fiches elle
+a rendues ; un clic n'ouvre que celui-là. Gutenberg, qui met 15 à 30 s, complète
 la liste à son arrivée sans faire attendre les autres, et une source en panne
 est signalée sans rien bloquer.
 
@@ -79,9 +82,29 @@ filtre : chaque page ramène vingt résultats qui conviennent, là où la case
 est une recherche à part dans l'historique, et la veille la relance avec ses
 filtres.
 
-Un résultat sélectionné se lit dans le panneau de droite : film ou audio
+Chaque résultat a la forme de ce qu'il est : image de **pellicule** pour un film,
+**cassette** pour un son, **livre**, **diapositive** pour une image. Sans vignette
+à la source, une trame est tirée du titre, toujours la même.
+
+### La machine
+
+![Émission de radio d'archive.org sur la machine : bobines, vumètre à −10 dB, bande, touches](docs/captures/sons.png)
+
+Un résultat sélectionné passe dans le panneau de droite : film ou audio
 d'archive.org, aperçu Freesound, PDF, image Wikimedia. Pour archive.org, le
 panneau donne aussi le lien du fichier et le `.torrent`.
+
+Le son et l'image passent sur une machine à deux bobines :
+
+- les **bobines** se remplissent et se vident avec la vraie position ; on peut
+  les tourner à la main (un tour vaut 4,5 secondes) ;
+- le **vumètre** mesure le son qui passe, avant le réglage de volume : il bouge
+  même à volume nul ;
+- la **bande** se clique ou se glisse pour se déplacer. Pour un aperçu Freesound,
+  elle montre tout le son ; pour archive.org, elle s'imprime à mesure de
+  l'écoute, car il faudrait télécharger tout le fichier pour la dessiner d'avance.
+  Pour un film, c'est une pellicule perforée ;
+- le **fader** règle le volume, retenu d'une fois sur l'autre. Double-clic : 70 %.
 
 Pour un son Freesound, le panneau donne aussi **Sons similaires** (proximité
 acoustique calculée par Freesound, aussi dans le menu contextuel), ainsi que le
@@ -109,7 +132,7 @@ sont de vrais termes pour un fonds film.
 
 ### Licences
 
-Chaque résultat porte sa licence : **vert** réutilisable, **rouge** restrictif,
+Chaque résultat porte sa licence, au tampon : **vert** réutilisable, **rouge** restrictif,
 **gris** inconnu. Une licence `by-nc-nd` interdit la modification : un son sous
 cette licence ne peut pas entrer dans un morceau publié. La case « réutilisable
 seulement » masque le rouge **et** le gris, et dit combien de cartes sont
@@ -122,21 +145,23 @@ droits.
 
 ## Projets, téléchargement, crédits
 
-![Panier de quatre sons Freesound, boutons Télécharger et Copier les liens](docs/captures/panier.png)
+![Le carton du projet « Épisode 12 », un dossier de couleur par pièce, boutons Télécharger et Copier les liens](docs/captures/panier.png)
 
 **Un panier par projet** (« Robōtariis ép. 12 », « Séance AZA 14 ») : le
 sélecteur en tête du panier change de projet, le menu à côté en crée, en
 renomme, en supprime. ➕ ajoute au projet actif. Chaque projet retient son
 dossier de téléchargement : le dialogue s'y rouvre, et sa fiche de crédits s'y
 complète. **Copier les crédits en Markdown** donne la liste titre, auteur,
-source et licence, prête pour des notes d'épisode ou le vault.
+source et licence, prête pour des notes d'épisode ou le vault. Sur le **carton**
+du projet, un dossier dépasse par pièce, à la couleur de son support.
 
 **⬇ Télécharger…** ouvre le dialogue de dossier de macOS. Choisir la racine
 (`~/archive-search-downloads`) range le lot dans un sous-dossier daté
 `<AAAA-MM-JJ_HHMM>/<source>/`. Chaque fichier s'écrit en `.part`, renommé à la
 fin : rien d'incomplet ne porte le nom final. Une erreur réseau est retentée
 trois fois, un refus de la source (4xx) ne l'est pas. Un lot s'arrête en cours
-sans rien laisser d'incomplet.
+sans rien laisser d'incomplet. Pendant ce temps, une cartouche avance dans le
+**pneumatique** au rythme des octets reçus, un repère par fichier dessous.
 
 ⚠️ **Seules archive.org et Freesound donnent un vrai fichier.** Gutenberg,
 Wikimedia et LibriVox ne renvoient qu'une page web : ces items sont écartés, et
@@ -179,10 +204,10 @@ fois.
 
 ## Nouveautés et veille
 
-![Résultats « lighthouse » : trois nouveautés depuis la dernière fois, en tête avec un liseré ambre](docs/captures/nouveautes.png)
+![Résultats « civil defense » : trois nouveautés depuis la dernière fois, en tête, avec un liseré et le tampon « nouveau »](docs/captures/nouveautes.png)
 
 Chaque recherche est datée, avec les identifiants déjà vus. La relancer met en
-avant ce qui est **apparu depuis la dernière fois** : liseré ambre, badge
+avant ce qui est **apparu depuis la dernière fois** : liseré, tampon
 « nouveau », et les nouveautés en tête de liste.
 
 ⚠️ Une recherche **inédite** ne signale rien comme nouveau : tout l'est, et
@@ -190,13 +215,14 @@ badger vingt résultats sur vingt n'apprend rien. La nouveauté commence au
 deuxième passage. Le compteur ne bouge qu'en page 1, sinon feuilleter trois
 pages le gonflerait sans qu'il soit rien arrivé.
 
-![Vue Historique : deux recherches sous veille, toutes les 6 h](docs/captures/historique.png)
+![Vue Historique : l'horloge de ronde, deux recherches sous veille toutes les 6 h](docs/captures/historique.png)
 
 L'œil met une recherche **sous veille** : un passage toutes les 6 h tant que
 l'app tourne, et une notification macOS **seulement s'il y a du neuf**. Un clic
 sur la notification rouvre la recherche. Avec une veille active, fermer la
 fenêtre ne quitte pas l'app (⌘Q la quitte). Si le Mac était éteint à l'heure
-prévue, le passage manqué se fait au lancement suivant.
+prévue, le passage manqué se fait au lancement suivant. L'**horloge de ronde**
+fait un tour en 6 h : l'aiguille en haut, la ronde part.
 
 Tant qu'une recherche est sous veille, des **jumelles** s'affichent dans la
 barre des menus (pleines s'il y a du neuf). Leur menu liste les recherches
@@ -222,7 +248,12 @@ parce qu'un terme français ne ramène presque rien de ces fonds. Le champ est
 jeter. Puis la récolte est relue pour en tirer le vocabulaire **du fonds
 lui-même**, qui relance une seconde passe.
 
-![Résultats de la fouille : « Fog horn as heard from shore » en tête, avec les termes qui l'ont trouvé et sa proximité au thème](docs/captures/fouille.png)
+![Fouille en cours : une fiche par terme, encrée de ce qu'il a rapporté](docs/captures/fouille-cours.png)
+
+Pendant la fouille, une **fiche par terme** : plus elle est remplie, plus il a
+rapporté ; un trait rouge en bas, il n'a rien rendu.
+
+![Résultats de la fouille, avec les termes qui ont trouvé chacun et sa proximité au thème](docs/captures/fouille.png)
 
 La récolte est classée par **proximité au thème** (plongement NaturalLanguage,
 local), avec le thème traduit en anglais comme requête. La centralité, c'est-à-dire

@@ -106,7 +106,7 @@ struct ContentView: View {
         .navigationTitle("Archive Search")
         .navigationSubtitle(model.statusLine)
         .onAppear { searchFocused = true }
-        .task { await Demo.run(model: model, hunt: hunt, library: library, openSettings: { openSettings() }) { pane = $0 } }
+        .task { await Demo.run(model: model, hunt: hunt, library: library, downloads: downloads, openSettings: { openSettings() }) { pane = $0 } }
         .onChange(of: model.shownLabel) { pane = .results }
         .onChange(of: watch.pendingReplay) {
             if let q = watch.pendingReplay { model.replay(q); pane = .results; watch.pendingReplay = nil }
@@ -208,11 +208,7 @@ struct ContentView: View {
                     Button("Réessayer") { model.search(page: model.page) }
                 }
             } else if model.results.isEmpty && !model.loading {
-                ContentUnavailableView {
-                    Label(model.notice == nil ? "Archive Search" : "Rien à montrer", systemImage: "archivebox")
-                } description: {
-                    Text(model.notice ?? "Films vintage, audio, livres et images en accès libre — archive.org, Gutenberg, Wikimedia Commons, LibriVox, Freesound.")
-                }
+                ScrollView { Cabinet(model: model).frame(maxWidth: .infinity) }
             } else {
                 List(selection: $model.selection) {
                     ForEach(model.visible) { item in
@@ -315,48 +311,28 @@ struct FiltersRow: View {
 /// Ce que chaque source a rendu dans une recherche « toutes les sources ».
 /// Un clic n'affiche que cette source ; un second clic les remet toutes.
 struct SourcesRow: View {
-    @Environment(\.archiveStyle) private var style
     @ObservedObject var model: SearchModel
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 6) {
-            Text("Sources").asFont(.caption).fontWeight(.semibold).foregroundStyle(.secondary)
-                .frame(width: style.labelWidth, alignment: .leading)
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 6) {
-                    ForEach(Sources.allSources, id: \.self) { src in chip(src) }
-                }
-            }
+        HStack(alignment: .bottom, spacing: 5) {
+            ForEach(Sources.allSources, id: \.self) { src in drawer(src) }
         }
+        .padding(6)
+        .background(RoundedRectangle(cornerRadius: 4).fill(Color(hex: "#262A27")))
     }
 
-    @ViewBuilder private func chip(_ src: String) -> some View {
-        if let o = model.outcomes.first(where: { $0.source == src }) {
-            let on = model.sourceFilter == src
-            Button {
-                model.sourceFilter = on ? nil : src
-            } label: {
-                HStack(spacing: 4) {
-                    if o.error != nil { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange) }
-                    Text(src)
-                    if o.error == nil { Text("\(o.count)").monospacedDigit().foregroundStyle(.secondary) }
-                }
-            }
-            .buttonStyle(.bordered).controlSize(.small)
-            .foregroundStyle(on ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
-            .disabled(o.error != nil || o.count == 0)
-            .help(o.error ?? String(format: "%d résultat%@ en %.1f s%@ — un clic n'affiche que cette source",
-                                    o.count, o.count > 1 ? "s" : "", o.seconds,
-                                    o.total.map { " (\($0.formatted()) en tout)" } ?? ""))
-        } else if model.pending.contains(src) {
-            HStack(spacing: 4) {
-                ProgressView().controlSize(.mini)
-                Text(src).foregroundStyle(.secondary)
-            }
-            .asFont(.callout)
-            .padding(.horizontal, 6)
-            .help(src == "gutenberg" ? "Gutenberg met 15 à 30 s : ses résultats s'ajouteront à l'arrivée" : "en attente")
+    private func drawer(_ src: String) -> some View {
+        let o = model.outcomes.first { $0.source == src }, on = model.sourceFilter == src
+        let failed = o?.error != nil, waiting = o == nil && model.pending.contains(src)
+        let line = o.map { $0.error != nil ? "en panne" : $0.count == 0 ? "rien" : "\($0.count) fiche\($0.count > 1 ? "s" : "")" } ?? (waiting ? "on cherche…" : "—")
+        return Drawer(name: src, line: line, cards: o?.count ?? 0, open: on, light: failed ? .failed : waiting ? .waiting : (o?.count ?? 0) > 0 ? .ready : .off) {
+            model.sourceFilter = on ? nil : src
         }
+        .disabled(o == nil || failed || o?.count == 0)
+        .help(o.map { o in
+            o.error ?? String(format: "%d résultat%@ en %.1f s%@ — un clic n'ouvre que ce tiroir",
+                              o.count, o.count > 1 ? "s" : "", o.seconds, o.total.map { " (\($0.formatted()) en tout)" } ?? "")
+        } ?? (src == "gutenberg" ? "Gutenberg met 15 à 30 s : ses résultats s'ajouteront à l'arrivée" : "en attente"))
     }
 }
 
@@ -391,6 +367,7 @@ struct FinishedBox: Identifiable {
 
 struct ResultRow: View {
     let item: Item
+    @Environment(\.archiveStyle) private var style
     var taken = false
     var isNew = false
     var hunt: (hits: [String], rel: Double?)?
@@ -416,12 +393,9 @@ struct ResultRow: View {
                          + (h.rel.map { String(format: " · proximité %.2f", $0) } ?? ""))
                         .asFont(.caption).foregroundStyle(.tint)
                 }
-                HStack(spacing: 6) {
+                HStack(spacing: 10) {
                     if isNew {
-                        Text("nouveau").asFont(.caption2).fontWeight(.bold)
-                            .padding(.horizontal, 6).padding(.vertical, 2)
-                            .background(.tint, in: Capsule())
-                            .foregroundStyle(.black)
+                        Stamp(text: "nouveau", color: style.accent, tilt: 3)
                             .help("Apparu depuis le passage précédent de cette recherche")
                     }
                     LicenseBadge(license: item.license, long: false)
@@ -429,13 +403,11 @@ struct ResultRow: View {
                         Label("glisser vers le DAW", systemImage: "hand.draw").labelStyle(.iconOnly)
                             .asFont(.caption2).foregroundStyle(.secondary)
                             .help("Fichier sur le disque : glisser la vignette dépose le fichier lui-même (Logic, Ableton, Finder)")
-                        Text("déjà pris").asFont(.caption2).fontWeight(.semibold)
-                            .padding(.horizontal, 6).padding(.vertical, 2)
-                            .background(.tint.opacity(0.18), in: Capsule())
-                            .foregroundStyle(.tint)
+                        Stamp(text: "déjà pris", color: style.accent, tilt: 2)
                             .help("Le fichier est déjà sur le disque : le reprendre ne redemandera rien au réseau.")
                     }
                 }
+                .padding(.top, 3)
             }
             Spacer(minLength: 0)
             ItemButtons(item: item)
@@ -467,35 +439,13 @@ struct ResultRow: View {
     /// `.onDrag` captait le clic avant les boutons : ➕ et ☆ ne répondaient
     /// plus (constaté le 2026-11-16).
     @ViewBuilder private var thumb: some View {
-        thumbImage
+        MediumThumb(item: item)
             .onDrag { Drag.provider(for: item) } preview: {
-                thumbImage.frame(width: 96, height: 68)
+                MediumThumb(item: item)
             }
             .help(taken ? "Glisser le fichier vers Logic, Ableton ou le Finder"
                   : Downloader.isDownloadable(item) ? "Glisser : le fichier est téléchargé au moment du dépôt (Logic, Ableton, Finder)"
                   : "Glisser le lien de la page : cette source ne donne pas de fichier")
-    }
-
-    @ViewBuilder private var thumbImage: some View {
-        let box = RoundedRectangle(cornerRadius: 5)
-        if let u = URL(string: item.thumbnail), !item.thumbnail.isEmpty {
-            AsyncImage(url: u) { phase in
-                if let img = phase.image { img.resizable().scaledToFill() } else { box.fill(.quaternary) }
-            }
-            .frame(width: 96, height: 68).clipShape(box)
-        } else {
-            box.fill(.quaternary).frame(width: 96, height: 68)
-                .overlay(Image(systemName: icon).foregroundStyle(.secondary))
-        }
-    }
-
-    private var icon: String {
-        switch item.source {
-        case "gutenberg": "book"
-        case "librivox": "headphones"
-        case "freesound": "waveform"
-        default: "film"
-        }
     }
 }
 
@@ -514,11 +464,7 @@ struct LicenseBadge: View {
                       "Inconnue n'est pas libre : vérifier avant de réutiliser")
             }
             HStack(spacing: 6) {
-                Text(text)
-                    .asFont(.caption2).fontWeight(.semibold)
-                    .padding(.horizontal, 6).padding(.vertical, 2)
-                    .foregroundStyle(color)
-                    .overlay(Capsule().strokeBorder(color.opacity(0.6)))
+                Stamp(text: text, color: color)
                 if long { Text(tip).asFont(.caption).foregroundStyle(.secondary) }
             }
             .help(tip)

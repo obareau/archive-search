@@ -186,24 +186,39 @@ public enum Sources {
 
     // ── Wikimedia Commons ────────────────────────────────────────────────
 
+    /// Leur moteur saturé répond 200 avec un champ `error` : pris pour une
+    /// page vide, il s'affichait « rien ». Deux reprises, puis on le dit.
+    private static func commons(_ url: URL) async throws -> JSON {
+        for attempt in 1... {
+            let (data, _) = try await HTTP.json(url, source: "wikimedia")
+            guard let e = data["error"] as? JSON else { return data }
+            let busy = str(e["code"]).contains("busy")
+            guard busy, attempt < 3 else {
+                throw SourceError(busy ? "Le moteur de recherche de Wikimedia est saturé, réessaie dans quelques minutes." : "Wikimedia a refusé la recherche : \(str(e["info"]))", transient: busy)
+            }
+            try await Task.sleep(for: .seconds(Double(attempt) * 1.5))
+        }
+        return [:]
+    }
+
     static func wikimedia(_ query: String, _ page: Int) async throws -> ([Item], Int?) {
         let api = "https://commons.wikimedia.org/w/api.php"
         // srnamespace=6 = « File » : sans ça, des pages Catégorie/Galerie
         // remontent, sans imageinfo, donc sans vignette ni URL.
-        let (data, _) = try await HTTP.json(HTTP.url(api, [
+        let data = try await commons(HTTP.url(api, [
             ("action", "query"), ("list", "search"), ("srsearch", query), ("srnamespace", "6"),
             ("srlimit", "\(Config.rowsPerPage)"), ("sroffset", "\((page - 1) * Config.rowsPerPage)"),
             ("format", "json"),
-        ]), source: "wikimedia")
+        ]))
         let qd = data["query"] as? JSON ?? [:]
         let total = ((qd["searchinfo"] as? JSON)?["totalhits"] as? NSNumber)?.intValue
         let titles = (qd["search"] as? [JSON] ?? []).map { str($0["title"]) }
         guard !titles.isEmpty else { return ([], total) }
 
-        let (info, _) = try await HTTP.json(HTTP.url(api, [
+        let info = try await commons(HTTP.url(api, [
             ("action", "query"), ("titles", titles.joined(separator: "|")), ("prop", "imageinfo"),
             ("iiprop", "url|extmetadata"), ("iiurlwidth", "300"), ("format", "json"),
-        ]), source: "wikimedia")
+        ]))
         let pages = (info["query"] as? JSON)?["pages"] as? JSON ?? [:]
         var byTitle: [String: Item] = [:]
         for case let p as JSON in pages.values {

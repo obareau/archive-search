@@ -62,6 +62,34 @@ l'initialisation de ses métadonnées dès qu'un film s'affiche (SIGABRT,
 ⚠️ Sans Xcode, pas de macros : `@Local` (Sources/ArchiveSearch/Local.swift)
 remplace `@State`, et les modèles sont des `ObservableObject`.
 
+## Les objets dessinés (2.2.0)
+
+| Fichier | Contenu |
+|---|---|
+| `Objects.swift` | meuble et tiroirs, vignettes par support, tampons, carton de projet, pneumatique, fiches de fouille, horloge de ronde |
+| `Deck.swift` | la machine à bobines, ses touches, le fader |
+| `LevelTap.swift` | mesure du son qui passe dans l'`AVPlayer` |
+| `Motif.swift` | trame Bayer 4×4 tirée du titre |
+
+Règle : chaque objet suit une vraie donnée (position, crête, octets, résultats,
+heure du dernier passage), aucun ne s'anime pour faire joli.
+
+- **La machine est une `NSView`** réveillée par une minuterie à 30 images/s qui
+  s'arrête dès que le son s'arrête et que l'aiguille est retombée. SwiftUI n'est
+  réveillé qu'une fois par seconde, pour l'horloge. Mesuré : 12 % d'un cœur en
+  lecture, 0,1 % à l'arrêt.
+- **Le vumètre passe par un `MTAudioProcessingTap`** en *PreEffects*, donc avant
+  le volume. Le fil audio tente le verrou et n'attend jamais. Une piste qui ne se
+  laisse pas mesurer s'affiche « sans mesure », cadran éteint.
+- **La bande entière n'est dessinée d'avance que pour un aperçu Freesound**
+  (quelques centaines de Ko). Pour archive.org, elle garde les crêtes de ce qui a
+  été écouté.
+
+⚠️ **Wikimedia saturé répond 200 avec un champ `error`** (`cirrussearch-too-busy-error`,
+constaté le 2026-12-23). Pris pour une page vide, il s'affichait « Rien trouvé ».
+Deux reprises, puis un message ; en fouille, la source passe son tour et ne sort
+de la rotation qu'après trois encombrements de suite.
+
 ## Fouille avec l'IA locale d'Apple
 
 Plus d'Ollama : le champ lexical vient du modèle d'Apple Intelligence
@@ -110,7 +138,7 @@ de la feuille le dit et le champ se réduit au thème, à compléter à la main.
 ## Captures du README
 
 Faites par le mode démo, piloté au lancement par des variables
-`ARCHIVE_DEMO_*` (recherche, type, sélection, panier, vue, fouille, rapport ;
+`ARCHIVE_DEMO_*` (recherche, type, sélection, panier, vue, téléchargement, volume, fouille, rapport ;
 liste dans `Sources/ArchiveSearch/Demo.swift`). Aucune frappe ni aucun clic
 simulé : l'app se met en scène seule, et `screencapture -l` prend sa fenêtre.
 Lancer avec un `DATA_DIR` jetable pour ne pas toucher aux vraies données.

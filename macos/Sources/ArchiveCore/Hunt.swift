@@ -231,6 +231,7 @@ public enum Hunt {
         var harvest: [String: (item: Item, terms: [String])] = [:]
         var order: [String] = []
         var dead = Set<String>()
+        var strikes: [String: Int] = [:]
         p.steps = terms.count + pass2Terms + 1
 
         func one(_ term: String, _ origin: String) async {
@@ -240,6 +241,7 @@ public enum Hunt {
                 do {
                     let t0 = Date()
                     let results = try await search(src, term)
+                    strikes[src] = 0
                     for r in results {
                         if harvest[r.key] != nil {
                             if !harvest[r.key]!.terms.contains(term) { harvest[r.key]!.terms.append(term) }
@@ -252,6 +254,11 @@ public enum Hunt {
                     // requêtes d'affilée ressemblent à du moissonnage.
                     if Date().timeIntervalSince(t0) > 0.05 { try? await Task.sleep(for: .seconds(spacing)) }
                 } catch {
+                    // Un moteur encombré passe son tour, trois fois de suite au plus.
+                    if (error as? SourceError)?.transient == true {
+                        strikes[src, default: 0] += 1
+                        if strikes[src]! < 3 { continue }
+                    }
                     // Une source qui tombe sort de la rotation, le rapport le dit une fois.
                     dead.insert(src)
                     p.errors.append("\(src) — \(error.localizedDescription)")

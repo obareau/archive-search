@@ -273,6 +273,24 @@ do {  // un terme du fonds n'achète pas de centralité (cas mesuré : vent sur 
     check(p.results.first?.item.identifier == "h1", "le foghorn devant le vent de la Meuse : \(p.results.map { "\($0.item.identifier) \(String(format: "%.2f", $0.score))" })")
 }
 
+do {  // un moteur encombré passe son tour ; une source en panne sort
+    final class Calls: @unchecked Sendable { var n: [String: Int] = [:] }
+    let calls = Calls(), sema = DispatchSemaphore(value: 0)
+    nonisolated(unsafe) var p = Hunt.Progress()
+    Task {
+        p = await Hunt.run(theme: "x", terms: ["un", "deux", "trois"], sources: ["wikimedia", "librivox"], search: { src, term in
+            calls.n[src, default: 0] += 1
+            if src == "librivox" { throw SourceError("panne") }
+            if term == "un" { throw SourceError("saturé", transient: true) }
+            return []
+        }, spacing: 0) { _ in }
+        sema.signal()
+    }
+    sema.wait()
+    check((calls.n["wikimedia"] ?? 0) >= 3 && calls.n["librivox"] == 1, "encombrement passager : la source reste dans la fouille")
+    check(p.errors.count == 1, "seule la vraie panne est signalée : \(p.errors)")
+}
+
 // ── Toutes les sources : intercalage ─────────────────────────────────────
 do {
     func it(_ src: String, _ id: String) -> Item {

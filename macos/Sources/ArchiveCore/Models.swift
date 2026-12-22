@@ -218,7 +218,9 @@ public struct SearchPage: Sendable {
 /// rien à l'usager, NSURLErrorDomain -1001 non plus.
 public struct SourceError: LocalizedError, Sendable {
     public let message: String
-    public init(_ message: String) { self.message = message }
+    /// Encombrement passager : la source vaut d'être redemandée.
+    public let transient: Bool
+    public init(_ message: String, transient: Bool = false) { self.message = message; self.transient = transient }
     public var errorDescription: String? { message }
 }
 

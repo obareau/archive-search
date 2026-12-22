@@ -162,7 +162,7 @@ struct HistoryView: View {
 
     private var header: some View {
         HStack(spacing: 10) {
-            Image(systemName: "eye").foregroundStyle(watch.watchedCount > 0 ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+            WatchClock(last: watch.lastPass, interval: Watch.interval, active: watch.watchedCount > 0, running: watch.running)
             VStack(alignment: .leading, spacing: 1) {
                 Text(watch.watchedCount == 0 ? "Aucune veille"
                      : "Veille : \(watch.watchedCount) recherche\(watch.watchedCount > 1 ? "s" : ""), toutes les \(Int(Watch.interval / 3600)) h")
